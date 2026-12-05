@@ -1,46 +1,54 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Recipe } from '../types';
-
-const KEY = 'mp_recipes_v1';
-
-function load(): Recipe[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Recipe[]) : [];
-  } catch {
-    return [];
-  }
-}
+import { api } from '../lib/api';
 
 export function useRecipes() {
-  const [recipes, setRecipes] = useState<Recipe[]>(() => load());
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(recipes));
-    } catch {
-      /* storage full or blocked */
-    }
-  }, [recipes]);
+    let cancelled = false;
+    api.recipes
+      .list()
+      .then((list) => {
+        if (!cancelled) setRecipes(list);
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setError(e.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const addRecipe = (data: Omit<Recipe, 'id' | 'createdAt'>) =>
-    setRecipes((prev) => [
-      { ...data, id: crypto.randomUUID(), createdAt: Date.now() },
-      ...prev,
-    ]);
+  const addRecipe = useCallback((data: Omit<Recipe, 'id' | 'createdAt'>) => {
+    const recipe: Recipe = { ...data, id: crypto.randomUUID(), createdAt: Date.now() };
+    setRecipes((prev) => [recipe, ...prev]);
+    api.recipes.create(recipe).catch((e: Error) => setError(e.message));
+  }, []);
 
-  const updateRecipe = (id: string, data: Omit<Recipe, 'id' | 'createdAt'>) =>
-    setRecipes((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, ...data } : r))
-    );
+  const updateRecipe = useCallback((id: string, data: Omit<Recipe, 'id' | 'createdAt'>) => {
+    setRecipes((prev) => prev.map((r) => (r.id === id ? { ...r, ...data } : r)));
+    api.recipes.update(id, data).catch((e: Error) => setError(e.message));
+  }, []);
 
-  const deleteRecipe = (id: string) =>
+  const deleteRecipe = useCallback((id: string) => {
     setRecipes((prev) => prev.filter((r) => r.id !== id));
+    api.recipes.remove(id).catch((e: Error) => setError(e.message));
+  }, []);
 
-  const toggleFavorite = (id: string) =>
-    setRecipes((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, favorite: !r.favorite } : r))
-    );
+  const toggleFavorite = useCallback((id: string) => {
+    setRecipes((prev) => {
+      const next = prev.map((r) => (r.id === id ? { ...r, favorite: !r.favorite } : r));
+      const changed = next.find((r) => r.id === id);
+      if (changed) api.recipes.update(id, { favorite: changed.favorite }).catch((e: Error) => setError(e.message));
+      return next;
+    });
+  }, []);
 
-  return { recipes, addRecipe, updateRecipe, deleteRecipe, toggleFavorite };
+  return { recipes, loading, error, addRecipe, updateRecipe, deleteRecipe, toggleFavorite };
 }
