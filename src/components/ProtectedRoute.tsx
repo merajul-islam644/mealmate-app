@@ -1,0 +1,17 @@
+import { useSyncExternalStore, type ReactNode } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import { auth } from '../lib/auth'
+
+export function useSession() {
+  return useSyncExternalStore(auth.subscribe, () => auth.getSession())
+}
+
+export default function ProtectedRoute({ children }: { children: ReactNode }) {
+  const session = useSession()
+  const location = useLocation()
+
+  if (!session) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
+  return <>{children}</>
+}
