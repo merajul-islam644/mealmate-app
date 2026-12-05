@@ -57,7 +57,31 @@ export default function AuthPage() {
     <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4">
       <div className="w-full max-w-md bg-white dark:bg-stone-800 rounded-2xl border border-gray-200 dark:border-stone-700 shadow-lg p-8">
         <div className="text-center mb-6">
-          <div className="text-4xl mb-2">🍳</div>
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-900/50 shadow-inner">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-7 w-7 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            >
+              {mode === 'login' ? (
+                <>
+                  <rect x="3" y="11" width="18" height="10" rx="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </>
+              ) : (
+                <>
+                  <path d="M12 21c-3.5 0-6.5-2.46-6.5-6 0-1.4.5-2.6 1.3-3.6C6 10.6 5.5 9.5 5.5 8.2 5.5 5.3 8.4 3 12 3s6.5 2.3 6.5 5.2c0 1.3-.5 2.4-1.3 3.2.8 1 1.3 2.2 1.3 3.6 0 3.54-3 6-6.5 6Z" />
+                  <path d="M8.5 13.5h7M12 17.5v-4" />
+                </>
+              )}
+            </svg>
+          </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-stone-100">
             {mode === 'login' ? 'Welcome back' : 'Create your account'}
           </h1>
